@@ -19,6 +19,8 @@ plugins {
 }
 
 def smartDocVersion = '4.0.2'
+def snakeYamlVersion = '2.2'
+def junitVersion = '5.11.3'
 group 'com.github.shalousun'
 version smartDocVersion
 
@@ -34,9 +36,15 @@ repositories {
 
 dependencies {
     implementation group: 'com.github.shalousun', name: 'smart-doc', version: smartDocVersion
+    implementation group: 'org.yaml', name: 'snakeyaml', version: snakeYamlVersion
+    testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: junitVersion
+    testRuntimeOnly group: 'org.junit.platform', name: 'junit-platform-launcher', version: '1.11.3'
 }
 tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
+}
+test {
+    useJUnitPlatform()
 }
 
 task javadocJar(type: Jar) {

@@ -26,16 +26,21 @@ import com.google.gson.ExclusionStrategy;
 import com.google.gson.FieldAttributes;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import io.github.smartdoc.model.*;
 import com.power.common.util.FileUtil;
 import com.power.common.util.StringUtil;
 import org.gradle.api.Project;
 import org.gradle.api.logging.Logger;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -70,7 +75,7 @@ public class GradleUtil {
         try {
             ClassLoader classLoader = ClassLoaderUtil.getRuntimeClassLoader(project);
             String data = FileUtil.getFileContent(new FileInputStream(configFile));
-            ApiConfig apiConfig = GSON.fromJson(data, ApiConfig.class);
+            ApiConfig apiConfig = parseConfig(data, configFile.getName());
             apiConfig.setClassLoader(classLoader);
             List<ApiDataDictionary> apiDataDictionaries = apiConfig.getDataDictionaries();
             List<ApiErrorCodeDictionary> apiErrorCodes = apiConfig.getErrorCodeDictionaries();
@@ -125,6 +130,39 @@ public class GradleUtil {
             return null;
         }
 
+    }
+
+    /**
+     * Deserialize the configuration content into {@link ApiConfig}.
+     * <p>
+     * When the file name ends with {@code .yml} or {@code .yaml} (case-insensitive), the
+     * content is parsed as YAML and converted through a Gson JSON tree so that the same
+     * field mapping and default values as JSON configuration are preserved. Any other
+     * name, including {@code .json}, keeps the original plain Gson path.
+     *
+     * @param data     raw configuration content
+     * @param fileName configuration file name, used to detect the format
+     * @return the deserialized configuration
+     */
+    public static ApiConfig parseConfig(String data, String fileName) {
+        if (fileName != null && isYamlFile(fileName)) {
+            Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+            Object loaded = yaml.load(data);
+            JsonElement jsonTree = GSON.toJsonTree(loaded);
+            return GSON.fromJson(jsonTree, ApiConfig.class);
+        }
+        return GSON.fromJson(data, ApiConfig.class);
+    }
+
+    /**
+     * Check whether a file name declares the YAML format.
+     *
+     * @param fileName file name to check
+     * @return true if the name ends with .yml or .yaml, ignoring case
+     */
+    private static boolean isYamlFile(String fileName) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".yml") || lower.endsWith(".yaml");
     }
 
     /**
